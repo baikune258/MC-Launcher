@@ -1,8 +1,8 @@
 {
-  "latest": "1.2.9",
+  "latest": "1.2.10",
   "assetName": "MC-Launcher.exe",
-  "assetUrl": "https://github.com/baikune258/MC-Launcher/releases/download/v1.2.9/MC-Launcher.exe",
-  "publishedAt": "2026-11-17T01:50:08Z",
-  "body": "MC-Launcher v1.2.9\n2026-11-17 12:05（UTC+8）\n\n- 修复了一些BUG或问题",
-  "sha256SumsUrl": "https://github.com/baikune258/MC-Launcher/releases/download/v1.2.9/SHA256SUMS.txt"
+  "assetUrl": "https://github.com/baikune258/MC-Launcher/releases/download/v1.2.10/MC-Launcher.exe",
+  "publishedAt": "2026-12-02T15:16:53Z",
+  "body": "MC-Launcher v1.2.10\n2026-12-02 14:20（UTC+8）\n\n- 修复了一些BUG或问题",
+  "sha256SumsUrl": "https://github.com/baikune258/MC-Launcher/releases/download/v1.2.10/SHA256SUMS.txt"
 }
