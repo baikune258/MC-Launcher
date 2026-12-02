@@ -34,7 +34,7 @@ import {
   setVersionResolution,
   updateVersionCategories
 } from '../api'
-import { selectInstance, applyLaunchState, communityPackPreset, displayVersionName, displayVersionSub, fmtLastPlayed, isFavorite, progressMono, refreshInstalled, renameLastPlayed, sortWithFavorite, store, toast, toggleFavorite, versionIconUrl } from '../store'
+import { defaultVersionIcon, selectInstance, applyLaunchState, communityPackPreset, displayVersionName, displayVersionSub, fmtLastPlayed, isFavorite, progressMono, refreshInstalled, renameLastPlayed, sortWithFavorite, store, toast, toggleFavorite, versionIconUrl } from '../store'
 import { instanceLaunchBusy } from '@shared/launchTracking'
 import ConfirmModal from '../components/ConfirmModal.vue'
 import IconPickerModal from '../components/IconPickerModal.vue'
@@ -1226,8 +1226,7 @@ async function confirmIsolation() {
             <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="m12 2 3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01Z" /></svg>
           </button>
           <button class="inst-icon" title="更换实例图标" @click="openIconPicker(v.id, v.folder)">
-            <img v-if="versionIconUrl(v)" :src="versionIconUrl(v)" alt="" />
-            <svg v-else viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8 12 3 3 8v8l9 5 9-5Z"/><path d="m3 8 9 5 9-5"/><path d="M12 13v8"/></svg>
+            <img :src="versionIconUrl(v) || defaultVersionIcon(v)" alt="" />
           </button>
           <div class="inst-names">
             <button class="version-id instance-name" :title="displayVersionName(v) + '（点击改名）'" @click="openRenameFor(v.id, v.folder)">{{ displayVersionName(v) }}</button>

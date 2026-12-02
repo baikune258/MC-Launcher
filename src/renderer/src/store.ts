@@ -452,19 +452,73 @@ export function displayVersionSub(v: InstalledVersion): string {
   return v.id
 }
 
-/** 实例图标 URL：内置 mob 头像走渲染包静态资源；自定义图标走 file://（空 = 默认图标） */
+/**
+ * 实例图标 URL，优先级：
+ * 1. 用户选择的 mob 头像（渲染包静态资源）；
+ * 2. 用户自定义图片（<默认文件夹>/.kamucl/icons/，走受控的 kamucl-asset 协议，
+ *    避免 file:// 被界面 CSP 拦截导致自定义图标一直显示不出来）；
+ * 3. 实例目录自带的 icon.png / pack.png / logo.png（PCL 风格，整合包导入后直接可见）；
+ * 空字符串表示没有图片，由 defaultVersionIcon 提供按加载器区分的默认图标。
+ */
+const assetImageUrl = (absolute: string): string =>
+  `kamucl-asset://local/?path=${encodeURIComponent(absolute.replace(/\\/g, '/'))}`
+
 export function versionIconUrl(v: InstalledVersion): string {
   const icon = v.icon
-  if (!icon) return ''
-  if (icon.startsWith('mob:')) return `mobs/${icon.slice(4)}.png`
-  if (icon.startsWith('file:')) {
+  if (icon?.startsWith('mob:')) return `mobs/${icon.slice(4)}.png`
+  if (icon?.startsWith('file:')) {
     const def =
       store.settings?.folders.find((f) => f.isDefault)?.path ?? store.settings?.gameDir ?? ''
     if (!def) return ''
-    const p = `${def}/.kamucl/icons/${icon.slice(5)}`.replace(/\\/g, '/')
-    return 'file:///' + p.replace(/^\/+/, '')
+    return assetImageUrl(`${def}/.kamucl/icons/${icon.slice(5)}`)
   }
-  return ''
+  if (icon) return ''
+  return v.iconPath ? assetImageUrl(v.iconPath) : ''
+}
+
+/** 加载器配色：草皮/草暗/泥土/泥土暗（PCL 里不同版本类型图标不一样，这里用同款像素草方块换色区分） */
+const LOADER_TONES: Record<string, [string, string, string, string]> = {
+  vanilla: ['#7ec850', '#63a63c', '#8b5f3b', '#6f4a2c'],
+  fabric: ['#e2c96b', '#bfa24c', '#8a6b42', '#6d5232'],
+  forge: ['#e0804a', '#bd6435', '#8a5230', '#6a3d24'],
+  neoforge: ['#f0a94c', '#cd8a34', '#8a5a2c', '#6a421f'],
+  quilt: ['#b983dc', '#9763b8', '#6b5480', '#4e3d61']
+}
+const GRASS_PATTERN = [
+  'gggggggg',
+  'gddgdgdg',
+  'ssssssss',
+  'tttptttt',
+  'tdttttdt',
+  'ttttstdt',
+  'tdtttttt',
+  'tttttdtt'
+]
+const defaultIconCache = new Map<string, string>()
+
+/** 无自定义图标时的默认图标：像素草方块，按加载器换色（Fabric 米、Forge 橙红、Quilt 紫…） */
+export function defaultVersionIcon(v: InstalledVersion): string {
+  const tone = LOADER_TONES[v.loader ?? 'vanilla'] ?? LOADER_TONES.vanilla
+  const key = tone.join('|')
+  const cached = defaultIconCache.get(key)
+  if (cached) return cached
+  const [grass, grassDark, soil, soilDark] = tone
+  const cells: string[] = []
+  GRASS_PATTERN.forEach((row, y) => {
+    for (let x = 0; x < row.length; x++) {
+      const color = { g: grass, d: grassDark, t: soil, p: '#a3764c', s: grassDark }[row[x]] ?? soil
+      cells.push(`<rect x="${x * 8}" y="${y * 8}" width="8" height="8" fill="${color}"/>`)
+    }
+  })
+  const svg =
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" shape-rendering="crispEdges">` +
+    `<rect width="64" height="64" fill="${soilDark}"/>${cells.join('')}` +
+    `<rect x="0" y="0" width="64" height="3" fill="#ffffff" opacity="0.18"/>` +
+    `<rect x="0" y="61" width="64" height="3" fill="#000000" opacity="0.22"/></svg>`
+  const url = `data:image/svg+xml,${encodeURIComponent(svg)}`
+  if (defaultIconCache.size >= 8) defaultIconCache.clear()
+  defaultIconCache.set(key, url)
+  return url
 }
 
 // ---------------- 进度平滑 ----------------/** 安装/启动任务的阶段顺序（用于把单阶段进度换算为单调不回退的整体进度） */

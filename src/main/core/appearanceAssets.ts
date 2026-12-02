@@ -168,13 +168,21 @@ export function removeInstanceThumbnail(candidate: string, folder: string): void
   removeManagedImage(candidate, instanceThumbnailDir(folder))
 }
 
-/** 自定义协议的最终访问边界：仅允许全局外观目录及已登记游戏文件夹的缩略图。 */
+/**
+ * 自定义协议的最终访问边界：
+ * - 全局外观目录与各游戏文件夹的实例缩略图；
+ * - 各游戏文件夹下的 .kamucl/icons（用户自定义实例图标）；
+ * - 各游戏文件夹下的 versions（实例自带的 PCL 兼容图标 icon.png / pack.png 等）。
+ * versions 目录只放行图片扩展名、且真实路径必须落在该目录内，防止符号链接逃逸。
+ */
 export function authorizeManagedImage(candidate: string, gameFolders: string[]): string {
   if (!candidate) return ''
   const directories = [
     globalAppearanceDir('background'),
     globalAppearanceDir('launch-thumbnail'),
-    ...gameFolders.map(instanceThumbnailDir)
+    ...gameFolders.map(instanceThumbnailDir),
+    ...gameFolders.map((folder) => path.join(folder, '.kamucl', 'icons')),
+    ...gameFolders.map((folder) => path.join(folder, 'versions'))
   ]
   for (const directory of directories) {
     if (!isPathInside(candidate, directory)) continue

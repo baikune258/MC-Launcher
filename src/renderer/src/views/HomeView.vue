@@ -33,7 +33,8 @@ import {
   store,
   toast,
   toggleFavorite,
-  versionIconUrl
+  versionIconUrl,
+  defaultVersionIcon
 } from '../store'
 import Avatar from '../components/Avatar.vue'
 import ConfirmModal from '../components/ConfirmModal.vue'
@@ -596,8 +597,7 @@ onUnmounted(() => {
             @click="chooseVersion(version.id)"
             @contextmenu.prevent="showFolderContextMenu(version.folder, version.id)"
           >
-            <img data-ui="HomeView:ead234e5a835" v-if="versionIconUrl(version)" class="instance-icon image" :src="versionIconUrl(version)" alt="" />
-            <svg v-else class="instance-icon" viewBox="0 0 48 48" aria-hidden="true"><polygon points="24,5 43,14.5 24,24 5,14.5" fill="#79c144" /><polygon points="5,14.5 24,24 24,29.5 5,20" fill="#5da236" /><polygon points="24,24 43,14.5 43,20 24,29.5" fill="#4e8a2f" /><polygon points="5,20 24,29.5 24,43 5,33.5" fill="#8b5e34" /><polygon points="24,29.5 43,20 43,33.5 24,43" fill="#6f4a29" /></svg>
+            <img data-ui="HomeView:ead234e5a835" class="instance-icon image" :src="versionIconUrl(version) || defaultVersionIcon(version)" alt="" />
             <div data-ui="HomeView:0541baba1a35" class="instance-copy">
               <strong data-ui="HomeView:51623bcd9cd5" :title="versionLabel(version)">{{ versionLabel(version) }}</strong>
               <span data-ui="HomeView:59cc23bdfbdc" :title="displayVersionSub(version)">{{ displayVersionSub(version) }}</span>

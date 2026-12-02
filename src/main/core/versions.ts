@@ -854,6 +854,12 @@ export function scanInstalledFolder(folder: string, onlyId?: string): {
         item.thumbnailFit = j._thumbnailFit
       }
       const directory = instanceDirectoryState(name, j, root)
+      // PCL 兼容：实例/整合包目录里自带的 icon.png、pack.png 等直接当实例图标用；
+      // 用户手动设置过图标（_icon）时以设置为准。
+      if (!item.icon) {
+        const bundled = bundledInstanceIcon(root, name, directory.path)
+        if (bundled) item.iconPath = bundled
+      }
       item.isolated = directory.isolated
       item.gameDirectory = directory.path
       item.isolationReason = directory.reason
@@ -873,6 +879,23 @@ export function scanInstalledFolder(folder: string, onlyId?: string): {
     }
   }
   return { versions: sortInstalled(out), errors }
+}
+
+/** 实例自带图标（PCL 命名习惯）：icon / pack / logo / <版本名> 的图片文件。 */
+const BUNDLED_ICON_NAMES = ['icon.png', 'icon.jpg', 'icon.jpeg', 'pack.png', 'logo.png', 'icon.webp']
+function bundledInstanceIcon(root: string, name: string, gameDirectory?: string): string | undefined {
+  const dirs = [...new Set([path.join(root, 'versions', name), gameDirectory].filter(Boolean) as string[])]
+  for (const dir of dirs) {
+    for (const file of [...BUNDLED_ICON_NAMES, `${name}.png`, `${name}.jpg`]) {
+      try {
+        const candidate = path.join(dir, file)
+        const stat = fs.statSync(candidate)
+        // 只接受普通文件，且限制体积，避免把超大图当图标读进内存。
+        if (stat.isFile() && stat.size > 0 && stat.size <= 8 * 1024 * 1024) return candidate
+      } catch { /* 不存在候选图标，继续下一个 */ }
+    }
+  }
+  return undefined
 }
 
 function sortInstalled(out: InstalledVersion[]): InstalledVersion[] {

@@ -128,6 +128,8 @@ export interface InstalledVersion {
   failed?: boolean
   /** 版本独立指定的 Java 路径（空 = 自动匹配） */
   javaPath?: string
+  /** 实例目录内自带的图标（PCL 兼容 icon.png / pack.png / logo.png），绝对路径；只读展示。 */
+  iconPath?: string
   /** 当前实例显式自动匹配，优先于全局手动设置。 */
   javaAuto?: boolean
   /** 实例窗口设置覆盖；未设置时跟随全局设置。 */
