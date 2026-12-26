@@ -1329,8 +1329,8 @@ async function modpackInfo(zip: PackZip, filePath: string): Promise<ModpackInfo>
     }
   }
   const parsed = await (detected.format === 'mrpack'
-    ? parseMrpack(zip, detected.prefix ?? '')
-    : parseCurseForge(zip, detected.prefix ?? ''))
+    ? parseMrpack(zip, detected.format === 'mrpack' ? detected.prefix ?? '' : '')
+    : parseCurseForge(zip, detected.format === 'curseforge' ? detected.prefix ?? '' : ''))
   const { meta } = parsed
   const files = parsed.files
   return {

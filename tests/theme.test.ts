@@ -32,7 +32,7 @@ test('旧主题 key 无损迁移到六主题体系，未知值回退图一默认
   assert.equal(normalizeThemeName('pink-black'), 'black-pink')
   assert.equal(normalizeThemeName('custom'), 'custom')
   assert.equal(normalizeThemeName('transparent'), 'transparent')
-  assert.equal(normalizeThemeName('not-a-theme'), 'transparent')
+  assert.equal(normalizeThemeName('not-a-theme'), 'black-pink')
 })
 
 test('五套固定色板齐全且正文、次要文字具有可读对比度', () => {

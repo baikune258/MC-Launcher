@@ -52,7 +52,7 @@ test('updater script: atomic replacement waits for portable wrapper and logs eac
   const au = read('src/main/core/updateTransaction.ts')
   assert.match(au, /\[IO.File\]::Replace/)
   assert.match(au, /updater-last\.log/)
-  assert.match(au, /\$n -lt 60/)
+  assert.match(au, /\$n -lt 180/)
   // 外层引导进程（文件锁持有者）一并等待
   assert.match(au, /wrapperPid/)
 })

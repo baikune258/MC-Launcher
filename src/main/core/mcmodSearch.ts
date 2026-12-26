@@ -249,6 +249,7 @@ export async function lookupMcmod(keyword: string, fetcher: typeof fetch = deskt
 export interface ModZhNameHit { zh: string; en: string; id: string; url: string }
 const zhNameCache = new Map<string, { at: number; hit: ModZhNameHit | null }>()
 const zhNamePending = new Map<string, Promise<ModZhNameHit | null>>()
+let zhLookupPace: Promise<void> = Promise.resolve()
 const englishKey = (value: string) => value.toLowerCase().replace(/[^a-z0-9]/g, '')
 
 export function parseEnglishAliasTitles(html: string): ModZhNameHit[] {
@@ -286,17 +287,48 @@ export async function lookupChineseNameByEnglish(english: string, fetcher: typeo
     const signal = AbortSignal.timeout(12_000)
     try {
       const params = new URLSearchParams({ key: english.trim() })
-      const html = await readHtml(`https://search.mcmod.cn/s?${params}`, fetcher, signal)
-      const candidates = parseEnglishAliasTitles(html)
-      // 只接受三种可靠对应：括号内英文完全同名；输入是英文全名的首字母缩写
-      // （JEI = Just Enough Items）。
-      // 形近名（Sodium Extra / IrisFixes）一律不认，宁可暂时没中文名也不能张冠李戴。
-      const initials = (value: string) => value.split(/[^A-Za-z0-9]+/).filter(Boolean).map(w => w[0]).join('').toLowerCase()
-      // 只接受完全同名或首字母缩写（JEI = Just Enough Items）。任何形近名
-      // （IrisFixes / Jade Feet）都不认：宁可暂时没有中文名，也不能张冠李戴。
-      const best = candidates.find(candidate => englishKey(candidate.en) === key)
-        ?? candidates.find(candidate => key.length >= 3 && initials(candidate.en) === key)
-        ?? null
+      let html: string | null = null
+      // 真实联网时限制请求节奏（约 700ms 一次），避免连续查询触发百科 503/连接重置
+      if (fetcher === desktopHtmlFetch) {
+        const pause = zhLookupPace.then(() => new Promise<void>(resolve => setTimeout(resolve, 700)))
+        zhLookupPace = pause.catch(() => undefined)
+        await pause
+      }
+      // 百科偶发 503/连接重置：等待片刻后重试一次
+      for (let attempt = 0; attempt < 2 && html == null; attempt++) {
+        try { html = await readHtml(`https://search.mcmod.cn/s?${params}`, fetcher, signal) }
+        catch {
+          if (attempt === 1) return null
+          if (fetcher === desktopHtmlFetch) await new Promise(resolve => setTimeout(resolve, 1200))
+        }
+      }
+      const candidates = parseEnglishAliasTitles(html ?? '')
+      // 只接受可靠对应：括号内英文与输入同名（忽略大小写/空格/连字符，
+      // 允许 Shaders/Mod/Fabric/Forge/Reforged/API 等通用词），或输入是英文全名
+      // 的首字母缩写（JEI = Just Enough Items）。形近名（IrisFixes / Jade Feet /
+      // Iris & Oculus Flywheel Compat）一律不认，宁可暂时没中文名也不能张冠李戴。
+      const generic = new Set(['mod', 'mods', 'fabric', 'forge', 'neoforge', 'quilt', 'shader', 'shaders', 'edition', 'reforged', 'unofficial', 'continued', 'port', 'ported', 'api'])
+      const wordsOf = (value: string) => value.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().split(' ').filter(Boolean)
+      const coreOf = (value: string) => { const w = wordsOf(value).filter(x => !generic.has(x)); return (w.length ? w : wordsOf(value)).join('') }
+      const initialsOf = (value: string) => wordsOf(value).filter(x => !generic.has(x)).map(w => w[0]).join('')
+      const inputCore = coreOf(english)
+      const parts = (value: string) => value.split(/\s*[/|]\s*/).map(part => part.trim()).filter(Boolean)
+      const matchPart = (part: string): number => {
+        const ck = englishKey(part)
+        if (!ck) return 0
+        if (ck === key) return 3
+        if (coreOf(part) === inputCore && inputCore) return 3
+        if (key.length >= 3 && initialsOf(part) === key) return 2
+        return 0
+      }
+      let best: ModZhNameHit | null = null, bestScore = 0
+      for (const candidate of candidates) {
+        for (const part of parts(candidate.en)) {
+          const score = matchPart(part)
+          if (score > bestScore) { best = candidate; bestScore = score }
+        }
+      }
+      if (!best) best = null
       if (fetcher === desktopHtmlFetch) {
         if (zhNameCache.size >= 4000) zhNameCache.delete(zhNameCache.keys().next().value!)
         zhNameCache.set(key, { at: Date.now(), hit: best })

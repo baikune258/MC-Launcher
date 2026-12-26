@@ -34,7 +34,7 @@ function client(root: string, pack_version: any) {
   zip.addFile('version.json', Buffer.from(JSON.stringify({ id: '26.2', pack_version }))); zip.writeZip(file)
   return file
 }
-const filename = (p: any) => `KAMUCL-default-${p.id}-${p.name}`
+const filename = (p: any) => `MC-Launcher-default-${p.id}-${p.name}`
 const name = (p: any, legacy = false) => (legacy ? '' : 'file/') + filename(p)
 const stateFile = (game: string) => path.join(game, '.kamucl-default-resourcepacks.json')
 const optionsFile = (game: string) => path.join(game, 'options.txt')
@@ -309,10 +309,10 @@ test('manual reapply retains existing incompatibility consent when an old client
 })
 
 test('long Unicode source filenames import without splitting characters or exceeding a Windows destination filename component', async t => {
-  const { root, api } = await runtime(t), file = path.join(root, '😀'.repeat(118) + '.zip')
+  const { root, api } = await runtime(t), file = path.join(root, '😀'.repeat(50) + '.zip')
   pack(file)
   const [p] = api.importDefaultResourcePacks([file]), game = path.join(root, 'long name')
-  assert(p.name.length <= 154); assert(!/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/.test(p.name))
+  assert(p.name.length <= 154); assert(Buffer.byteLength(p.name) <= 124); assert(!/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/.test(p.name))
   api.syncDefaultResourcePacks(game, '26.2')
   assert(fs.existsSync(path.join(game, 'resourcepacks', filename(p))))
   assert.deepEqual(selected(game), ['vanilla', name(p)])

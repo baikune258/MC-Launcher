@@ -5,7 +5,7 @@ export function assetDownloadStatus(
   detail: {
     activeFiles?: string[]
     paused?: boolean
-    waits?: Array<{ reason: 'rate-limit'; retryAt: number; action: 'waiting' | 'switching'; file?: string }>
+    waits?: Array<{ reason: string; retryAt: number; action: 'waiting' | 'switching'; file?: string }>
   },
   now = Date.now()
 ): string {

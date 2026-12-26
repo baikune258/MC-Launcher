@@ -100,10 +100,15 @@ export function importDefaultResourcePacks(files: string[]): DefaultResourcePack
     const data = fs.readFileSync(file)
     prepareResourcePackArchive(data, path.basename(file))
     const original = path.basename(file).replace(/[<>:"/\\|?*\x00-\x1f]/g, '_')
-    // Leave room for the content-addressed prefix within Windows' filename limit.
+    // Leave room for the content-addressed prefix (84 chars / bytes) within both
+    // Windows' 255-character component limit and Linux's 255-byte limit; never split
+    // a surrogate pair (emoji) or a multibyte character in half.
     let shortName = ''
-    for (const char of original.slice(0, -4)) { if (shortName.length + char.length > 150) break; shortName += char }
-    const name = original.length > 160 ? shortName + '.zip' : original
+    for (const char of original.slice(0, -4)) {
+      if (shortName.length + char.length > 150 || Buffer.byteLength(shortName + char) > 120) break
+      shortName += char
+    }
+    const name = shortName + '.zip'
     return { data, pack: { id: hash(data), name, size: data.length, enabled: true } }
   })
   const packs = getDefaultResourcePacks()

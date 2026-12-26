@@ -84,9 +84,10 @@ test('checkLatest against mock server: hasUpdate, cache, 304 etag, silent degrad
     assert.equal(r2.hasUpdate, true)
     // 服务器挂掉 → 静默降级用缓存，不抛错
     await server.close()
+    // 手动强制检查失败时不回退旧缓存伪装「已是最新/有更新」，而是明确返回网络失败
     const r3 = await checkLatest(true)
-    assert.equal(r3.hasUpdate, true)
-    assert.equal(r3.fromCache, true)
+    assert.equal(r3.ok, false)
+    assert.equal(r3.hasUpdate, false)
     assert.equal(r3.reason, 'network')
     // 版本比较正确：本地 99.0.1 时 latest 99.0.0 不算更新
     process.env.KAMUCL_VERSION_OVERRIDE = '99.0.1'

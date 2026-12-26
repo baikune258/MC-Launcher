@@ -1,6 +1,7 @@
 /** 在线服务器（自建常驻服）：下载服务端（原版/模组）、后台常驻运行、状态探测与日志。 */
 import { app } from 'electron'
 import fs from 'node:fs'
+import type { Writable } from 'node:stream'
 import path from 'node:path'
 import os from 'node:os'
 import { randomUUID } from 'node:crypto'
@@ -109,7 +110,7 @@ function processAlive(pid: number | undefined): boolean {
 
 /** 常驻服务进程的 stdin 引用（用于控制台命令）。启动器自身重启后无法重建该引用——
  *  服务器仍由原进程运行（detached），此时命令行输入不可用，属服务端进程架构限制。 */
-const hostProcessStdin = new Map<string, NodeJS.WritableStream>()
+const hostProcessStdin = new Map<string, Writable>()
 
 /** 服务器常驻进程：spawn 时 detached 且不随启动器退出，stdout/stderr 全部进日志文件；
  *  stdin 改为管道，供「服务器控制台」发送 /op 等命令。 */
@@ -520,7 +521,7 @@ export async function installModpackToHostServer(id: string, filePath: string, o
     if (names.has('modrinth.index.json')) {
       onProgress?.('解析 Modrinth 整合包', 5)
       const idx = JSON.parse(fs.readFileSync(path.join(tmp, 'modrinth.index.json'), 'utf8')) as {
-        files?: Array<{ path?: string; downloads?: string[]; size?: number }>
+        files?: Array<{ path?: string; downloads?: string[]; size?: number; hashes?: { sha1?: string; sha512?: string } }>
       }
       const tasks: DownloadTask[] = []
       for (const f of idx.files ?? []) {

@@ -15,12 +15,13 @@ test('Java 25 on Intel Mac falls back after GitHub fetch failure using the backu
   const result = await provisionJava(target, read, noMirror, async pkg => {
     installed.push(pkg.provider)
     if (pkg.provider === 'Eclipse Temurin') throw new TypeError('fetch failed', { cause: Object.assign(new Error('connect failed'), { code: 'ECONNRESET' }) })
-    assert.equal(pkg.sha256, detail.sha256_hash); assert.equal(pkg.size, undefined)
+    // 第二条通道是微软 OpenJDK CDN（无公开校验文件，装前实际运行验证）
+    assert.equal(pkg.provider, 'Microsoft OpenJDK'); assert.equal(pkg.sha256, undefined)
     return '/verified/Contents/Home/bin/java'
   }, text => reports.push(text))
-  assert.deepEqual(installed, ['Eclipse Temurin', 'Azul Zulu'])
+  assert.deepEqual(installed, ['Eclipse Temurin', 'Microsoft OpenJDK'])
   assert.equal(result, '/verified/Contents/Home/bin/java')
-  assert(reports.some(text => text.includes('切换备用源')))
+  assert(reports.some(text => text.includes('正在准备 Java 25')))
 })
 
 test('Java metadata failure also falls back; both failures explain that no game was started', async () => {
@@ -28,8 +29,8 @@ test('Java metadata failure also falls back; both failures explain that no game 
     if (url.includes('adoptium.net')) throw new TypeError('fetch failed')
     return read(url)
   }, noMirror, async pkg => pkg.provider, () => {})
-  assert.equal(fallback, 'Azul Zulu')
-  await assert.rejects(provisionJava(target, async () => { throw new TypeError('fetch failed') }, noMirror, async () => '', () => {}), /Java 25.*mac\/x64.*游戏尚未启动[\s\S]*Adoptium[\s\S]*Azul/)
+  assert.equal(fallback, 'Microsoft OpenJDK')
+  await assert.rejects(provisionJava(target, async () => { throw new TypeError('fetch failed') }, noMirror, async () => { throw new Error('install failed') }, () => {}), /Java 25.*mac\/x64.*游戏尚未启动[\s\S]*Adoptium[\s\S]*Microsoft[\s\S]*Azul/)
 })
 
 test('Java providers reject mismatched CPU, major, untrusted URLs and absent integrity metadata', async () => {

@@ -150,7 +150,16 @@ const filtered = computed(() => {
  const rows=entries.value.filter(e=>(!keyword.value||(e.name+' '+(catalog.value[e.name]?.name||'')).toLowerCase().includes(keyword.value))&&(props.rel!=='mods'||modFilter.value==='all'||modFilter.value==='enabled'&&/\.jar$/i.test(e.name)||modFilter.value==='disabled'&&/\.jar\.disabled$/i.test(e.name)||modFilter.value==='locked'&&catalog.value[e.name]?.locked))
  return rows.sort((a,b)=>sortBy.value==='date'?b.mtime-a.mtime:sortBy.value==='size'?b.size-a.size:a.name.localeCompare(b.name,'zh-CN',{numeric:true}))
 })
-async function loadCatalog(generation:number){if(props.rel!=='mods')return;const v=currentVersion.value;if(!v)return;try{const list=await window.kamucl.invoke('mods:catalog',v.id,v.folder||activeFolder.value) as ManagedMod[];if(generation===loadGeneration){catalog.value=Object.fromEntries(list.map(m=>[m.fileName,m]));catalogError.value=''}}catch(e){if(generation===loadGeneration){catalog.value={};catalogError.value=errText(e)}}}
+let zhRefreshTimer:ReturnType<typeof setTimeout>|undefined
+const zhRefreshAttempts=new Map<number,number>()
+function scheduleZhRefresh(generation:number,list:ManagedMod[]){
+ const missing=list.filter(m=>!m.zhName&&/[A-Za-z]/.test(m.name)&&!/[一-鿿]/.test(m.name)).length
+ const used=zhRefreshAttempts.get(generation)??0
+ if(!missing||used>=20)return
+ zhRefreshAttempts.set(generation,used+1)
+ clearTimeout(zhRefreshTimer);zhRefreshTimer=setTimeout(()=>{if(generation===loadGeneration)void loadCatalog(generation)},4000)
+}
+async function loadCatalog(generation:number){if(props.rel!=='mods')return;const v=currentVersion.value;if(!v)return;try{const list=await window.kamucl.invoke('mods:catalog',v.id,v.folder||activeFolder.value) as ManagedMod[];if(generation===loadGeneration){const next=Object.fromEntries(list.map(m=>[m.fileName,m]));const changed=!catalog.value[list[0]?.fileName??'']||list.some(m=>catalog.value[m.fileName]?.zhName!==m.zhName);if(changed||!Object.keys(catalog.value).length)catalog.value=next;catalogError.value='';scheduleZhRefresh(generation,list)}}catch(e){if(generation===loadGeneration){catalog.value={};catalogError.value=errText(e)}}}
 function selectMod(name:string,checked:boolean){const s=new Set(selection.value);checked?s.add(name):s.delete(name);selection.value=s}
 function selectAll(all=false){const s=new Set(selection.value);for(const e of (all?filtered.value:visibleEntries.value).filter(isModEntry))s.add(e.name);selection.value=s}
 async function batch(action:'enable'|'disable'|'lock'|'unlock',names=[...selection.value]){const v=currentVersion.value;if(!v||batchBusy.value||loading.value||loadError.value)return;const generation=loadGeneration;batchBusy.value=true;try{const results=await window.kamucl.invoke(action==='lock'||action==='unlock'?'mods:setLocked':'mods:setEnabled',v.id,v.folder||activeFolder.value,names,action==='lock'||action==='enable') as ModOperationResult[];const failed=results.filter(r=>!r.ok);toast('已处理 '+(results.length-failed.length)+' 项'+(failed.length?'；'+failed.length+' 项失败：'+failed[0].error:''),failed.length?'error':'success');if(generation===loadGeneration){batchResults.value=results;const remaining=new Set(selection.value);for(const r of results)r.ok?remaining.delete(r.fileName):remaining.add(r.fileName);selection.value=remaining;await load()}}catch(e){toast(errText(e),'error')}finally{batchBusy.value=false}}

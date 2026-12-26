@@ -73,7 +73,11 @@ export async function ensureLaunchArtifact(file: LaunchArtifact, mirror: MirrorP
     if(before)await fs.promises.rename(file.dest,old)
     try{await fs.promises.copyFile(temporary,file.dest,fs.constants.COPYFILE_EXCL)}catch(e){if(before){try{await fs.promises.rename(old,file.dest)}catch{preserve=true;throw new Error('修复未完成，原文件保留于 '+old)}}throw e}
   }finally{if(!preserve)await fs.promises.rm(stage,{recursive:true,force:true})}
-  // 覆盖写入后旧结论立即作废，本次启动末尾会重新记录
+  // 新文件刚通过完整校验：旧结论作废后立即记录新结论，下次启动无需再哈希
   forgetVerifiedArtifact(file.dest)
+  try {
+    const written = await fs.promises.stat(file.dest)
+    if (written.isFile()) rememberVerifiedArtifact(file.dest, file.sha1, written.size, written.mtimeMs)
+  } catch { /* 记录失败只影响下次启动速度 */ }
   return true
 }

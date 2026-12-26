@@ -664,7 +664,7 @@ export function registerIpc(getWin: () => BrowserWindow | null): void {
   )
   ipcMain.handle(
     IPC.communityDownload,
-    async (_e, file: CommunityFile, target: { versionId: string; kind: CommunityKind; folder?: string }, operationId?: string) => {
+    async (_e, file: CommunityFile, target: { versionId: string; kind: CommunityKind; folder?: string; serverId?: string }, operationId?: string) => {
       const task = registerTask(`下载 ${file.fileName ?? '资源'}`, 'download')
       const progressGuard = new ProgressEventGuard()
       let lastStage = ''

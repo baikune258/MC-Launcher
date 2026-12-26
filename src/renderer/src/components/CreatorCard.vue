@@ -18,7 +18,7 @@ function onFocusOut(event: FocusEvent) { if (!(event.currentTarget as HTMLElemen
 .creator-card { min-width:0; overflow:hidden; padding:var(--card-pad); border:1px solid var(--border); border-radius:var(--radius-lg); background:var(--surface-content); }
 .creator-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; }
 .creator-actions { display:flex; align-items:center; gap:8px; }
-.sponsor-btn { display:inline-flex; align-items:center; gap:4px; font-size:12px; font-weight:700; color:#fff; background:linear-gradient(135deg,#f7b733,#e06b12); border-radius:999px; padding:6px 13px; text-decoration:none; box-shadow:0 2px 8px rgba(224,107,18,.35); white-space:nowrap; }
+.sponsor-btn { display:inline-flex; align-items:center; gap:4px; font-size:12px; font-weight:700; color:rgb(255 255 255); background:linear-gradient(135deg,rgb(247 183 51),rgb(224 107 18)); border-radius:999px; padding:6px 13px; text-decoration:none; box-shadow:0 2px 8px rgba(224,107,18,.35); white-space:nowrap; }
 .sponsor-btn:hover { filter:brightness(1.1); }
 .creator-toggle { color:var(--text); background:none; border:0; padding:0; text-align:left; font-size:14px; font-weight:600; cursor:pointer; }
 .creator-toggle small { display:block; font-size:11px; letter-spacing:1px; color:var(--text-dim); margin-top:4px; }

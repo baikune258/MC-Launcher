@@ -71,7 +71,7 @@ module.exports = async function(h) {
       zip.addFile('pack.mcmeta', Buffer.from('\uFEFF' + JSON.stringify({ pack: { pack_format: i ? 15 : 3, min_format: 1, max_format: [1000, 0], supported_formats: [1, 1000], description: filename } })))
       zip.addFile('assets/minecraft/qa118.txt', Buffer.from(filename)); fs.writeFileSync(file, zip.toBuffer(), { flag: 'wx' }); return file
     })
-    const packs = await invoke('defaultPacks:import', sources), names = packs.map(p => 'KAMUCL-default-' + p.id + '-' + p.name)
+    const packs = await invoke('defaultPacks:import', sources), names = packs.map(p => 'MC-Launcher-default-' + p.id + '-' + p.name)
     await invoke('settings:set', { resourcePackSync: true })
     const ids = ['材质包验证 § 中文 实例', '1.12.2 材质包备选实例'], games = []
     const personal = ['file/个人 中文 § 包.zip', 'Personal Legacy.zip']
@@ -112,7 +112,7 @@ module.exports = async function(h) {
     assert.equal(fs.readFileSync(path.join(games[1], 'options.txt'), 'utf8'), proof.before[1].options, 'Selecting a target must not apply it')
     await click('[data-ui="KeysView:packs-reapply"]')
     proof.legacy = await until('selected legacy instance receives old identifier format', () => disk(games[1]), value => JSON.parse(value.state).version === 2 && value.options.includes(names[1]))
-    assert.deepEqual(packsIn(games[1]), ['vanilla', personal[1], ...names]); assert(!packsIn(games[1]).some(n => n.startsWith('file/KAMUCL-default-')))
+    assert.deepEqual(packsIn(games[1]), ['vanilla', personal[1], ...names]); assert(!packsIn(games[1]).some(n => n.startsWith('file/MC-Launcher-default-')))
     assert.deepEqual(packsIn(games[1], 'incompatibleResourcePacks'), [personal[1], names[1]])
     const beforeGlobalDisable = fs.readFileSync(path.join(games[0], 'options.txt'), 'utf8')
     proof.globalControls = await h.evaluate("Array.from(document.querySelectorAll('.default-packs .pack-enable input[type=checkbox]')).map(e=>({ariaLabel:e.getAttribute('aria-label'),checked:e.checked,disabled:e.disabled,labelId:e.closest('label')?.getAttribute('data-ui')}))")

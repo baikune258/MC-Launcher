@@ -53,7 +53,7 @@ function acceleratorDispatcher(): ProxyAgent | undefined {
       acceleratorAgent = new ProxyAgent(url)
       acceleratorUrl = url
     }
-    return acceleratorAgent
+    return acceleratorAgent ?? undefined
   } catch { return undefined }
 }
 

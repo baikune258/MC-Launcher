@@ -458,7 +458,98 @@ export const MOD_ZH: Record<string, string> = {
   'auroras': '极光',
   'better-clouds': '更好的云',
   'simple-clouds': '简单云',
-  'nocubes': '平滑地形 NoCubes'
+  'nocubes': '平滑地形 NoCubes',
+  // ---- 补充：性能 / 界面 / 前置 / 内容（1.20.1 常用） ----
+  'c2me': 'C2ME 并发区块',
+  'vmp-fabric': 'VMP 服务端优化',
+  'fps-display': '帧率显示 FPS Display',
+  'smoothboot': '平滑启动 Smooth Boot',
+  'dashloader': 'DashLoader 快速加载',
+  'lazydfu': 'LazyDFU 懒加载',
+  'debugify': 'Debugify 修复',
+  'cull-leaves': 'Cull Leaves 树叶剔除',
+  'controlling': '按键冲突控制 Controlling',
+  'searchables': '搜索栏 Searchables',
+  'inventory-profiles': '物品栏配置 Inventory Profiles',
+  'item-highlighter': '物品高亮 Item Highlighter',
+  'invmove': '背包移动 InvMove',
+  'mouse-tweak': '鼠标调整 Mouse Tweaks',
+  'blur': '界面模糊 Blur',
+  'hwyla': 'Hwyla 方块信息',
+  'architectury': 'Architectury 前置',
+  'citadel': 'Citadel 前置',
+  'geckolib3': 'GeckoLib 3 前置',
+  'forge-geckolib': 'GeckoLib 前置',
+  'alexs-caves': 'Alex 的洞穴',
+  'origins': '起源 Origins',
+  'pehkui': 'Pehkui 体型变化',
+  'born-in-chaos': '混沌降生',
+  'alloyed': '合金 Alloyed',
+  'alloy-forgery': '合金熔炉 Alloy Forgery',
+  'rubidium': '铷 渲染优化 Rubidium',
+  'embeddium': 'Embeddium 渲染优化',
+  'magnesium': '镁 渲染优化 Magnesium',
+  'continuity': '连接纹理 Continuity',
+  'yacl': 'YACL 配置库',
+  'yet-another-config-lib': 'YACL 配置库',
+  'epic-fight': '史诗战斗 Epic Fight',
+  'dragon-mounts': '龙坐骑 Dragon Mounts',
+  'structure-gel': '结构凝胶 Structure Gel',
+  'biome-makeover': '群系改造 Biome Makeover',
+  'oh-the-biomes-weve-gone': 'BYG 更多群系',
+  'byg': 'BYG 更多群系',
+  'end-remastered': '末地重制 End Remastered',
+  'amplified-nether': '下界拓展 Amplified Nether',
+  'incendium': '焚狱 Incendium',
+  'grave-stones': '墓碑 GraveStone Mod',
+  'advanced-chat-formatting': '高级聊天格式',
+  'invitations': '邀请组队 Invitations',
+  'emj-afk': 'EMJ AFK 挂机',
+  'overloaded-armor-bar': '更多护甲条',
+  'travelers-titles': '旅者称号',
+  'passive-skill-tree': '被动技能树',
+  'pmmo': 'PMMO 技能',
+  'project-mmo': 'Project MMO 技能',
+  'just-enough-harvestcraft': 'JEHC 更多作物',
+  'rough-roughly-enough-items': 'Roughly Enough Items 物品管理',
+  'ftb-ranks': 'FTB 头衔',
+  'automobility': '汽车 Automobility',
+  'alexs-delight': 'Alex 的美味',
+  'ends-delight': '末地乐事',
+  'nethers-delight': '下界乐事',
+  'twilight-delight': '暮色乐事',
+  'vs2-ship': 'VS2 船舶',
+  'eureka': '尤里卡船只 Eureka',
+  'trackwork-things': '轨道装饰',
+  'villagers-plus': '更多村民交易',
+  'villager-tavern': '村民酒馆',
+  'taverns-and-pubs': '酒馆与酒吧',
+  'dragonsteel': '龙钢',
+  'enders-journey': '末影之旅',
+  'xp-tome': '经验之书',
+  'just-enough-eggs': 'JEI 刷怪蛋',
+  'enchanted-arrows': '附魔箭矢',
+  'ribbits': '青蛙村民 Ribbits',
+  'biomes-we-ve-gone': 'BYG 更多群系',
+  'mysticism': '神秘学 Mysticism',
+  'framedblocks': '框架方块 FramedBlocks',
+  '3dskinlayers': '3D 皮肤层',
+  'skin-layers': '皮肤层 3D Skin Layers',
+  'do-a-barrel-roll': '翻滚闪避 Do a Barrel Roll',
+  'narrator-patch': '旁白修复',
+  'blaze3d': 'Blaze3D 渲染',
+  'metal-barrels': '金属桶',
+  'cardboard-boxes': '纸箱收纳',
+  'better-title-screen': '更好的标题界面',
+  'fancymenu': '高级菜单 FancyMenu',
+  'biome-replacer': '群系替换',
+  'chest-tracker': '箱子追踪',
+  'inventory-tweaks': '物品栏调整',
+  'kuma-api': 'Kuma API 前置',
+  'libipn': 'LibIPN 前置',
+  'ftb-xmod-compat': 'FTB 跨模组兼容',
+  'datapack-helper': '数据包助手',
+  'rhino': 'Rhino 脚本引擎'
 }
 
 /** 中文名 → slug 反向索引（检索用；一个中文名可命中多个 slug 的别名场景手动控制） */
@@ -502,4 +593,42 @@ export function chineseModSearchTerms(keyword: string): string[] {
   const exact = entries.filter(([name]) => normalizeChineseModKeyword(name) === key)
   const candidates = exact.length ? exact : entries.filter(([name]) => normalizeChineseModKeyword(name).includes(key)).sort((a, b) => a[0].length - b[0].length)
   return [...new Set(candidates.flatMap(([, slugs]) => slugs))].slice(0, 5)
+}
+
+// ---------------- 内置中文名匹配（供搜索、已安装模组列表共用） ----------------
+// 归一化后比较（忽略大小写、空格、连字符、下划线），并允许英文名尾部带
+// Shaders / Mod / Fabric / Forge / Reforged 等通用词，例如
+// 「Iris Shaders」→ iris、「Sodium Extra」→ sodium-extra。
+const GENERIC_MOD_WORDS = new Set(['mod', 'mods', 'fabric', 'forge', 'neoforge', 'quilt', 'shader', 'shaders', 'edition', 'reforged', 'unofficial', 'continued', 'port', 'ported'])
+const normalizedZhIndex: Map<string, string> = (() => {
+  const map = new Map<string, string>()
+  // 先放精确 slug，再放去掉通用词后的规范化键（不覆盖精确键）
+  for (const [slug, zh] of Object.entries(MOD_ZH)) {
+    const key = slug.toLowerCase().replace(/[^a-z0-9]/g, '')
+    if (key && !map.has(key)) map.set(key, zh)
+  }
+  return map
+})()
+function normalizedLookupKey(value: string): string {
+  return value.toLowerCase().replace(/(?:模组|模組)$/i, '').replace(/[^a-z0-9]/g, '')
+}
+/** 用模组 id、英文名、文件名等候选在 450+ 条内置中文名表中查找；找不到返回 undefined。 */
+export function builtinChineseModName(...candidates: Array<string | undefined | null>): string | undefined {
+  for (const raw of candidates) {
+    if (!raw) continue
+    const text = String(raw).trim()
+    if (!text || !/[A-Za-z]/.test(text)) continue
+    const lower = text.toLowerCase()
+    const dashed = lower.replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
+    const direct = MOD_ZH[lower] ?? MOD_ZH[dashed]
+    if (direct) return direct
+    const tokens = lower.replace(/\.jar(?:\.disabled)?$/i, '').split(/[^a-z0-9]+/).filter(Boolean)
+    // 从完整名开始逐步去掉尾部通用词（Iris Shaders → iris，Cloth Config API → clothconfig）
+    for (let end = tokens.length; end > 0; end--) {
+      const key = tokens.slice(0, end).join('')
+      const hit = normalizedZhIndex.get(key)
+      if (hit) return hit
+    }
+  }
+  return undefined
 }

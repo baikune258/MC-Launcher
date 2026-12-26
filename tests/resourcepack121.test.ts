@@ -34,7 +34,7 @@ async function runtime(t: any) {
   new Function('require', 'module', 'exports', await code)((name: string) => name === 'electron' ? { app: { getPath: () => root } } : name === 'node:fs' ? mockFs : require(name), mod, mod.exports)
   return { root, api: mod.exports, faults }
 }
-const managed = (pack: any) => `KAMUCL-default-${pack.id}-${pack.name}`
+const managed = (pack: any) => `MC-Launcher-default-${pack.id}-${pack.name}`
 
 test('ordinary root ZIP retains exact bytes and valid BOM/component/new-format metadata', () => {
   const source = archive(), prepared = prepareResourcePackArchive(source, 'plain synthetic.zip')

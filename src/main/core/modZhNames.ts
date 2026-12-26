@@ -2,6 +2,7 @@ import { app } from 'electron'
 import { promises as fs } from 'node:fs'
 import path from 'node:path'
 import { lookupChineseNameByEnglish } from './mcmodSearch'
+import { builtinChineseModName } from './community-zh'
 
 /**
  * 模组中文名缓存：英文名 → 百科确认的中文名。
@@ -59,7 +60,7 @@ const translatable = (name: string) => /[A-Za-z]/.test(name) && !/[一-鿿]/.tes
  */
 export async function enrichChineseNames(items: Array<{ title: string; zh?: string }>, budgetMs = 2_400): Promise<string[]> {
   await load()
-  const names: string[] = items.map(i => i.zh ?? memory.get(keyOf(i.title))?.zh ?? '')
+  const names: string[] = items.map(i => i.zh || builtinChineseModName(i.title) || memory.get(keyOf(i.title))?.zh || '')
   const missing = items.map((item, index) => ({ index, english: item.title.trim() }))
     .filter(x => !names[x.index] && translatable(x.english) && x.english.length <= 60)
     .slice(0, 8)
@@ -85,4 +86,75 @@ export async function cachedNames(names: string[]): Promise<Record<string, strin
   const map: Record<string, string> = {}
   for (const name of names) { const zh = memory.get(keyOf(name))?.zh; if (zh) map[name] = zh }
   return map
+}
+
+/** 内置表或本地缓存里已知的中文名（不联网）。 */
+export async function knownChineseName(...candidates: Array<string | undefined | null>): Promise<string | undefined> {
+  const builtin = builtinChineseModName(...candidates)
+  if (builtin) return builtin
+  await load()
+  for (const candidate of candidates) {
+    if (!candidate) continue
+    const zh = memory.get(keyOf(candidate))?.zh
+    if (zh) return zh
+  }
+  return undefined
+}
+
+// ---------------- 后台补全队列 ----------------
+// 打开已安装模组列表时，内置表和本地缓存都没有的英文模组会在后台按英文名
+// 向 MC 百科反查中文名并写入缓存；界面下次刷新即可看到，不阻塞目录打开。
+const bgQueue: string[] = []
+const bgQueued = new Set<string>()
+const bgRunning = new Set<string>()
+const recentMiss = new Map<string, number>()
+let bgWorkers = 0
+const BG_CONCURRENCY = 3
+let bgDrained: Promise<void> | null = null
+let bgDrainResolve: (() => void) | null = null
+
+function pumpBackground(): void {
+  while (bgWorkers < BG_CONCURRENCY && bgQueue.length) {
+    const english = bgQueue.shift()!
+    const key = keyOf(english)
+    if (!key || memory.has(key) || bgRunning.has(key)) { bgQueued.delete(english); continue }
+    bgQueued.delete(english)
+    bgRunning.add(key); bgWorkers++
+    void (async () => {
+      try {
+        const hit = await lookupChineseNameByEnglish(english)
+        if (hit?.zh) { memory.set(key, { zh: hit.zh, at: Date.now() }); scheduleWrite() }
+        else recentMiss.set(key, Date.now())
+      } catch { /* 单个查询失败不重试，下次打开列表再补 */ }
+      finally {
+        bgRunning.delete(key); bgWorkers--
+        pumpBackground()
+        if (bgWorkers === 0 && !bgQueue.length) { const resolve = bgDrainResolve; bgDrainResolve = null; bgDrained = null; resolve?.() }
+      }
+    })()
+  }
+}
+
+/** 把缺失中文名的英文模组放进后台补全队列（不等待结果）。 */
+export async function enrichChineseNamesInBackground(names: string[]): Promise<void> {
+  await load()
+  let added = 0
+  for (const raw of names) {
+    const english = String(raw ?? '').trim()
+    if (!english || english.length > 60 || !translatable(english)) continue
+    const key = keyOf(english)
+    if (!key || memory.get(key)?.zh || bgQueued.has(english) || bgRunning.has(key)) continue
+    const missedAt = recentMiss.get(key)
+    if (missedAt && Date.now() - missedAt < 15 * 60_000) continue
+    if (bgQueue.length >= 400 || added >= 200) break
+    bgQueue.push(english); bgQueued.add(english); added++
+  }
+  if (!bgQueue.length) return
+  if (!bgDrained) bgDrained = new Promise<void>(resolve => { bgDrainResolve = resolve })
+  pumpBackground()
+}
+
+/** 等待后台补全队列清空（测试/退出时使用；日常展示无需等待）。 */
+export async function waitForChineseNameEnrichment(): Promise<void> {
+  if (bgDrained) await bgDrained
 }

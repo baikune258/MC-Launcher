@@ -4,6 +4,7 @@
  * No PCL source is used by this replacement. Historical provenance remains in Git.
  */
 import fs from 'node:fs'
+import { noteVerifiedFile } from './launchVerifyCache'
 import path from 'node:path'
 import crypto from 'node:crypto'
 import { downloadLimiter } from './downloadLimits'
@@ -530,9 +531,9 @@ export async function downloadFile(url: string, dest: string, progress?: Progres
     const budget = new CooldownBudget(signal)
     await fs.promises.mkdir(path.dirname(dest), { recursive: true })
     try {
-      if (!await verifyFile(dest, expected, signal)) { const size = (await fs.promises.stat(dest)).size; progress?.(size, size); return }
-      if (!await verifyFile(temporary, expected, signal) && (sha1 || integrity.sha512 || integrity.sha256)) { signal?.throwIfAborted(); await fs.promises.rename(temporary, dest); return }
-      if (await reuse(dest, expected, integrity.reuseDirs ?? [], signal, integrity.reuseFiles)) { const size = (await fs.promises.stat(dest)).size; progress?.(size, size); return }
+      if (!await verifyFile(dest, expected, signal)) { const size = (await fs.promises.stat(dest)).size; noteVerifiedFile(dest, sha1); progress?.(size, size); return }
+      if (!await verifyFile(temporary, expected, signal) && (sha1 || integrity.sha512 || integrity.sha256)) { signal?.throwIfAborted(); await fs.promises.rename(temporary, dest); noteVerifiedFile(dest, sha1); return }
+      if (await reuse(dest, expected, integrity.reuseDirs ?? [], signal, integrity.reuseFiles)) { const size = (await fs.promises.stat(dest)).size; noteVerifiedFile(dest, sha1); progress?.(size, size); return }
       if ((expected.size ?? 0) >= 50 * 1024 * 1024) {
         const space = diskProbe ? diskProbe(path.dirname(dest)) : await fs.promises.statfs(path.dirname(dest))
         if (Number(space.bavail) * Number(space.bsize) < expected.size!) throw new Error('磁盘空间不足')
@@ -552,6 +553,7 @@ export async function downloadFile(url: string, dest: string, progress?: Progres
             if (invalid) { integrity.sourcePool?.fail(source); throw new InvalidContent(invalid) }
             signal?.throwIfAborted()
             await fs.promises.rename(temporary, dest)
+            noteVerifiedFile(dest, sha1)
             noteHostSuccess(source); progress?.(bytes, bytes)
             return
           } catch (error) {
@@ -578,6 +580,7 @@ export async function downloadFile(url: string, dest: string, progress?: Progres
             if (!invalid) {
               signal?.throwIfAborted()
               await fs.promises.rename(temporary, dest)
+              noteVerifiedFile(dest, sha1)
               progress?.(bytes, bytes)
               return
             }

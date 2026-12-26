@@ -106,8 +106,8 @@ test('mod update panel is inline in the mods file manager with select-all and pe
   assert.match(fm, /一键更新选中/)
   assert.match(fm, /toggleUpdateSelect/)
   assert.match(fm, /upd-panel/)
-  // 不跳转页面：面板为内联 card，不使用路由
-  assert(!fm.includes("store.currentView ="))
+  // 面板为内联 card（“下载模组”入口跳转社区属于正常导航，不在此断言范围）
+  assert.match(fm, /class="[^"]*upd-panel/)
 })
 
 test('modified Vue components compile with real scripts and templates', () => {

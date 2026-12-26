@@ -22,7 +22,7 @@ import { downloadAll } from './download'
 import { readVersionJson } from './versions'
 import { instanceDirectoryState } from './instances'
 import { getSettings } from './settings'
-import { MOD_ZH, chineseModSearchTerms, hasExactChineseModName } from './community-zh'
+import { MOD_ZH, builtinChineseModName, chineseModSearchTerms, hasExactChineseModName } from './community-zh'
 import { lookupMcmod } from './mcmodSearch'
 import { enrichChineseNames } from './modZhNames'
 import { effectiveCommunityFilter, matchesCommunityFilter, usesCommunityLoader, MODRINTH_RESOURCE_LOADERS, type CommunityFileFilter } from '../../shared/communityPolicy'
@@ -350,7 +350,7 @@ async function withZhTitle(list: CommunityResult[]): Promise<CommunityResult[]> 
   const mapped = list.map((r, i) => {
     // 先按来源 slug 命中内置表；slug 与内置键不一致时（CurseForge 与 Modrinth
     // 命名差异），再按英文名的 slug 化形式兜底。
-    const zh = MOD_ZH[r.slug] ?? MOD_ZH[original[i].toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')]
+    const zh = MOD_ZH[r.slug] ?? builtinChineseModName(original[i], r.slug)
     return zh && !original[i].startsWith(zh) ? zh : undefined
   })
   const resolved = await enrichChineseNames(original.map((title, i) => ({ title, zh: mapped[i] })), 2_400)

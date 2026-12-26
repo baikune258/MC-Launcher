@@ -24,7 +24,7 @@ test('默认黑紫主题与设置预览共用紫色，其他主题不变', () =>
   // The extracted preview must still be imported and rendered in the actual appearance page.
   assert.match(settings, /import AppearanceThemeCard from '\.\.\/components\/AppearanceThemeCard\.vue'/)
   assert.match(settings, /<AppearanceThemeCard v-show="category === 'appearance'"\s*\/>/)
-  assert.match(themeCard, /named\('transparent'\)/)
+  assert.match(themeCard, /named\('black-pink'\)/)
   assert.match(themeCard, /theme\.colors\.accent/)
   assert.match(themeCard, /data-section="theme"/)
 })
@@ -112,7 +112,7 @@ test('便携包模板引用含空格/中文的TEMP路径，失败明确提示而
   assert.ok(fixed.includes(`ExecWait '"$INSTDIR\\\${APP_EXECUTABLE_FILENAME}" $R0' $0`))
   assert.ok(fixed.includes('IfErrors'))
   // 解压目标：exe 所在文件夹的固定子目录，不再落系统 TEMP 随机目录
-  assert.ok(fixed.includes('StrCpy $INSTDIR "$EXEDIR\\KAMUCL-runtime"'))
+  assert.ok(fixed.includes('StrCpy $INSTDIR "$EXEDIR\\MC-Launcher\\runtime"'))
   assert.ok(!fixed.includes('StrCpy $INSTDIR "$PLUGINSDIR\\app"'))
   assert.equal(repairPortableScript(fixed), fixed)
   assert.throws(() => repairPortableScript('unexpected template'), /template changed/)

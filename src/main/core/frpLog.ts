@@ -21,7 +21,7 @@ export function parseFrpLine(raw: string): { status: FrpStatus | null; address: 
   const match = candidates.find(c => known.test(c.host))
     || (contextual ? (candidates.find(c => c.host.includes('.') && /[a-z]/i.test(c.host)) || candidates.find(c => c.host.includes('.')) || candidates[0]) : null)
   return { status, address: match ? `${match.host}:${match.port}` : null,
-    priority: /需要输\s*IP\s*[:：]\s*端口|远程地址|remote address|使用(?:下方)?地址|访问方式|连接你的隧道|(?:电信|联通|移动)(?:入口)?\s*[:：]/i.test(text) ? 2 : 1 }
+    priority: /需要输\s*IP\s*[:：]\s*端口|远程地址|remote address|使用(?:下方)?地址|访问方式|连接你的隧道/i.test(text) ? 3 : /(?:电信|联通|移动)(?:入口)?\s*[:：]/i.test(text) ? 2 : 1 }
 }
 
 /** Each pipe owns a decoder: UTF-8 characters and lines can cross chunk boundaries. */

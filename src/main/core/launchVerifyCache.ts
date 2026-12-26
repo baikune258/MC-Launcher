@@ -1,6 +1,5 @@
 import fs from 'node:fs'
 import path from 'node:path'
-import { app } from 'electron'
 
 /**
  * 启动完整性校验的磁盘缓存：记录「路径 + 大小 + 修改时间 + 期望 sha1 → 已通过」。
@@ -14,15 +13,12 @@ let loaded = false
 let dirty = false
 let flushTimer: NodeJS.Timeout | null = null
 
-function cacheFile(): string {
-  return path.join(app.getPath('userData'), 'launch-verify.json')
-}
-
 function load(): void {
   if (loaded) return
   loaded = true
+  if (!cacheFilePath) return
   try {
-    const raw = JSON.parse(fs.readFileSync(cacheFile(), 'utf8'))
+    const raw = JSON.parse(fs.readFileSync(cacheFilePath, 'utf8'))
     if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
       for (const [key, value] of Object.entries(raw as Record<string, unknown>)) {
         if (!value || typeof value !== 'object') continue
@@ -40,8 +36,9 @@ function flush(): void {
   flushTimer = null
   if (!dirty) return
   dirty = false
+  const file = cacheFilePath
+  if (!file) return
   try {
-    const file = cacheFile()
     fs.mkdirSync(path.dirname(file), { recursive: true })
     const temporary = file + '.tmp'
     fs.writeFileSync(temporary, JSON.stringify(Object.fromEntries(entries)), 'utf8')
@@ -56,6 +53,17 @@ function schedule(): void {
   if (flushTimer) return
   flushTimer = setTimeout(flush, 800)
   flushTimer.unref?.()
+}
+
+let cacheFilePath: string | null = null
+
+/** 主进程启动时指定磁盘缓存路径；未配置时仅保存在内存中（纯 Node 环境下也可用）。 */
+export function configureVerifyCache(file: string | null): void {
+  if (flushTimer) { clearTimeout(flushTimer); flushTimer = null }
+  cacheFilePath = file ? path.resolve(file) : null
+  entries.clear()
+  loaded = false
+  dirty = false
 }
 
 export function isVerifiedArtifact(dest: string, sha1: string | undefined, size: number, mtimeMs: number): boolean {
@@ -82,6 +90,15 @@ export function rememberVerifiedArtifact(dest: string, sha1: string | undefined,
 export function forgetVerifiedArtifact(dest: string): void {
   load()
   if (entries.delete(path.resolve(dest))) schedule()
+}
+
+/** 校验通过后立即记录文件当前的 stat（大小/修改时间），供下次启动免去哈希。 */
+export function noteVerifiedFile(dest: string, sha1: string | undefined): void {
+  if (!sha1) return
+  try {
+    const stat = fs.statSync(dest)
+    if (stat.isFile()) rememberVerifiedArtifact(dest, sha1, stat.size, stat.mtimeMs)
+  } catch { /* 文件不存在则忽略 */ }
 }
 
 /** 进程退出前确保落盘 */

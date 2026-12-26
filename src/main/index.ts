@@ -28,6 +28,7 @@ import { startMemoryTrim } from './core/memTrim'
 import type { MemoryTrimController } from './core/memTrim'
 import { getRunningGamePids } from './core/launch'
 import { exitHistory, rememberExit } from './core/exitHistory'
+import { configureVerifyCache, flushVerifyCache } from './core/launchVerifyCache'
 import { resolvePortableEnvironment } from './portableEnv'
 import { configureRuntimeGraphics } from './runtimeGraphics'
 import { resynchronizeWindowsRestore } from './windowRestoreVisibility'
@@ -245,6 +246,8 @@ app.whenReady().then(async () => {
       launcherLogInfo('main', `旧版 C 盘数据目录处理完成：${LEGACY_USER_DATA}${result.imported ? `（迁入 ${result.imported} 个历史文件）` : ''}`)
     } catch (error) { launcherLogWarn('main', `旧数据迁移/清理跳过：${String(error).slice(0, 120)}`) }
   }
+  // 启动完整性校验缓存：放在 userData（便携版即安装目录内），下载/校验通过即记录，下次启动免去重复哈希
+  try { configureVerifyCache(join(app.getPath('userData'), 'launch-verify.json')) } catch { configureVerifyCache(null) }
   launcherLogInfo('main', `Electron 就绪（版本 ${app.getVersion()}）`)
   if (await applyUpdateOnStartup()) return
   // 启动时清理更新残留（标记文件/旧下载包/旧备份），保证软件目录干净
@@ -306,14 +309,15 @@ app.whenReady().then(async () => {
     const now = Date.now()
     if (now - lastThemeRefresh < 300) return
     lastThemeRefresh = now
+    const target = win
     try {
-      if (win.isMaximized()) {
-        win.setBackgroundColor('#00000001')
-        setTimeout(() => { if (!win.isDestroyed()) win.setBackgroundColor('#00000000') }, 32)
+      if (target.isMaximized()) {
+        target.setBackgroundColor('#00000001')
+        setTimeout(() => { if (!target.isDestroyed()) target.setBackgroundColor('#00000000') }, 32)
       } else {
-        const b = win.getBounds()
-        win.setBounds({ ...b, width: b.width + 1 })
-        setTimeout(() => { if (!win.isDestroyed()) win.setBounds(b) }, 32)
+        const b = target.getBounds()
+        target.setBounds({ ...b, width: b.width + 1 })
+        setTimeout(() => { if (!target.isDestroyed()) target.setBounds(b) }, 32)
       }
     } catch { /* 窗口状态异常时跳过刷新 */ }
   })
@@ -431,6 +435,7 @@ app.on('before-quit', () => {
   // 这里只记录「游戏继续运行」，绝无 taskkill/树杀。
   const gamePids = getRunningGamePids()
   if (gamePids.length) launcherLogInfo('exit', `启动器已退出，游戏(进程 PID ${gamePids.join('、')})继续运行`)
+  try { flushVerifyCache() } catch { /* 缓存写入失败不影响退出 */ }
   // 尽早异步刷盘；quit 事件里还有同步兜底
   void flushLauncherLog()
 })
